@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { supabase } from "./config/supabase";
 import { categories, movies as initialMovies } from "./data/movies";
+import AdSenseBanner from "./components/AdSenseBanner";
 import "./index.css";
 
 const getImgSrc = (img) => {
@@ -745,6 +746,7 @@ function App() {
               {navCategory === "home" ? (
                 <>
                   <MovieRow title="Top 10 Today" catKey="top10" isTop10 />
+                  <AdSenseBanner className="home-ads-banner" />
                   <MovieRow title="Recently Added" catKey="recent" />
                   <MovieRow title="Action Blockbusters" catKey="action" />
                 </>
@@ -1266,6 +1268,8 @@ function App() {
                     </a>
                   </div>
                 </div>
+
+                <AdSenseBanner className="movie-details-ad" />
 
                 <section className="md-rec-section">
                   <h3 className="md-rec-title">Recommended For You</h3>
