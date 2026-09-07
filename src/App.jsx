@@ -36,7 +36,9 @@ import "./index.css";
 
 const getImgSrc = (img) => {
   if (!img) return '';
-  return img.startsWith('data:') ? img : `images/${img}`;
+  if (img.startsWith('data:') || img.startsWith('http://') || img.startsWith('https://')) return img;
+  if (img.startsWith('/')) return img;
+  return `/images/${img}`;
 };
 
 const compressImage = (file, maxWidth, callback) => {
@@ -308,7 +310,7 @@ function App() {
     if (!newMovie.title || !newMovie.image)
       return alert("Title and Image filename required!");
     setIsSyncing(true);
-    const { id, ...movieToSave } = { ...newMovie };
+    const { id: _id, ...movieToSave } = { ...newMovie };
     const { error } = await supabase
       .from("movies")
       .upsert(movieToSave, { onConflict: "title" });
@@ -402,6 +404,7 @@ function App() {
           .slice(0, 10);
       }
       return filtered;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [adminMovies, catKey, mustInclude, isTop10]);
     if (rowContent.length === 0) return null;
     return (
@@ -603,7 +606,7 @@ function App() {
                 <div
                   className="hero-main-card"
                   style={{
-                    backgroundImage: `url("${(window.innerWidth > 768 && activeHero.landscape_image) ? (activeHero.landscape_image.startsWith('data:') ? activeHero.landscape_image : 'images/landscape/' + activeHero.landscape_image) : getImgSrc(activeHero.image)}")`,
+                    backgroundImage: `url("${(window.innerWidth > 768 && activeHero.landscape_image) ? (activeHero.landscape_image.startsWith('data:') || activeHero.landscape_image.startsWith('http') ? activeHero.landscape_image : '/images/landscape/' + activeHero.landscape_image) : getImgSrc(activeHero.image)}")`,
                   }}
                 >
                   <div className="hero-gradient-overlay">
@@ -1051,7 +1054,7 @@ function App() {
             <div
               className="md-hero-box"
               style={{
-                backgroundImage: `url('${(window.innerWidth > 768 && selectedMovie.landscape_image) ? (selectedMovie.landscape_image.startsWith('data:') ? selectedMovie.landscape_image : 'images/landscape/' + selectedMovie.landscape_image) : getImgSrc(selectedMovie.image)}')`,
+                backgroundImage: `url('${(window.innerWidth > 768 && selectedMovie.landscape_image) ? (selectedMovie.landscape_image.startsWith('data:') || selectedMovie.landscape_image.startsWith('http') ? selectedMovie.landscape_image : '/images/landscape/' + selectedMovie.landscape_image) : getImgSrc(selectedMovie.image)}')`,
               }}
             >
               <div className="md-hero-gradient"></div>
