@@ -31,7 +31,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { supabase } from "./config/supabase";
-import { categories } from "./data/movies";
+import { categories, movies as initialMovies } from "./data/movies";
 import "./index.css";
 
 const getImgSrc = (img) => {
@@ -91,7 +91,7 @@ function App() {
     },
   ]);
   const [adminUser, setAdminUser] = useState({ user: "", pass: "" });
-  const [adminMovies, setAdminMovies] = useState([]);
+  const [adminMovies, setAdminMovies] = useState(initialMovies || []);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isEditing, setIsEditing] = useState(null);
   const [newMovie, setNewMovie] = useState({
@@ -111,12 +111,23 @@ function App() {
 
   const fetchMovies = async () => {
     setIsSyncing(true);
-    const { data, error } = await supabase
-      .from("movies")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (!error && data) setAdminMovies(data);
-    setIsSyncing(false);
+    try {
+      const { data, error } = await supabase
+        .from("movies")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (!error && data && data.length > 0) {
+        setAdminMovies(data);
+      } else if (error || !data || data.length === 0) {
+        // Fallback to local catalog if database table is empty or not yet created
+        setAdminMovies((prev) => (prev && prev.length > 0 ? prev : (initialMovies || [])));
+      }
+    } catch (err) {
+      console.warn("Could not fetch movies from Supabase, using local catalog:", err);
+      setAdminMovies((prev) => (prev && prev.length > 0 ? prev : (initialMovies || [])));
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   useEffect(() => {
@@ -314,8 +325,18 @@ function App() {
     const { error } = await supabase
       .from("movies")
       .upsert(movieToSave, { onConflict: "title" });
-    if (error) alert("Sync Error: " + error.message);
-    else {
+    if (error) {
+      alert("Sync Notice: " + error.message + " (Updated locally in current session)");
+      setAdminMovies((prev) => {
+        const existing = prev.findIndex((m) => m.title === movieToSave.title);
+        if (existing >= 0) {
+          const updated = [...prev];
+          updated[existing] = movieToSave;
+          return updated;
+        }
+        return [movieToSave, ...prev];
+      });
+    } else {
       setNewMovie({
         title: "",
         description: "",
@@ -337,8 +358,28 @@ function App() {
     if (!window.confirm(`Delete ${title} globally?`)) return;
     setIsSyncing(true);
     const { error } = await supabase.from("movies").delete().eq("title", title);
-    if (error) alert("Delete Error: " + error.message);
+    if (error) alert("Delete Notice: " + error.message + " (Removed locally)");
+    setAdminMovies((prev) => prev.filter((m) => m.title !== title));
     setIsSyncing(false);
+  };
+
+  const handleSeedSupabase = async () => {
+    if (!window.confirm("Upload all local catalog movies to Supabase database?")) return;
+    setIsSyncing(true);
+    let successCount = 0;
+    try {
+      for (const m of initialMovies) {
+        const { id: _id, ...movieToSave } = m;
+        const { error } = await supabase.from("movies").upsert(movieToSave, { onConflict: "title" });
+        if (!error) successCount++;
+      }
+      alert(`Seeded ${successCount} / ${initialMovies.length} movies to Supabase!`);
+      await fetchMovies();
+    } catch (e) {
+      alert("Seeding error: " + e.message);
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   useEffect(() => {
@@ -725,6 +766,14 @@ function App() {
                   <div className="pulse-dot"></div>
                   {isSyncing ? "SYNCING..." : "CLOUD CONNECTED"}
                 </div>
+                <button
+                  className="btn-exit-console"
+                  style={{ marginRight: "8px" }}
+                  onClick={handleSeedSupabase}
+                  title="Upload all local catalog movies to Supabase database"
+                >
+                  <Sparkles size={16} /> Seed Database
+                </button>
                 <button className="btn-exit-console" onClick={handleLogOut}>
                   <ArrowLeft size={16} /> Exit Console
                 </button>
