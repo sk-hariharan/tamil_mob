@@ -1,0 +1,8 @@
+# robots.txt for TamilMob / SK Movies
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-dashboard
+
+# Sitemap location
+Sitemap: https://tamil-mob.skyrovix.online/sitemap.xml

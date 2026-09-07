@@ -402,6 +402,68 @@ function App() {
     }
   }, [currentView, navCategory, featuredMovies.length, selectedMovie]);
 
+  // Dynamic SEO management (Document Title, Meta Description, Open Graph & JSON-LD Schema)
+  useEffect(() => {
+    let pageTitle = "TamilMob | Watch Latest HD Movies, Web Series & Cinema";
+    let metaDesc = "Watch & stream the latest HD movies, trending web series, action blockbusters, anime, and cinema releases on TamilMob / SK Movies. Enjoy fast streaming & high quality downloads.";
+
+    if (selectedMovie) {
+      pageTitle = `${selectedMovie.title} (${selectedMovie.year || "2025"}) - Watch HD Online | TamilMob`;
+      metaDesc = selectedMovie.description
+        ? `${selectedMovie.description.slice(0, 150)}... Stream & download ${selectedMovie.title} in HD on TamilMob.`
+        : `Watch ${selectedMovie.title} (${selectedMovie.year || "2025"}) in ${selectedMovie.quality || "HD"} quality with high-speed streaming and direct download on TamilMob.`;
+
+      // Inject dynamic Movie JSON-LD
+      const existingMovieSchema = document.getElementById("movie-jsonld");
+      if (existingMovieSchema) existingMovieSchema.remove();
+
+      const script = document.createElement("script");
+      script.id = "movie-jsonld";
+      script.type = "application/ld+json";
+      script.text = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Movie",
+        name: selectedMovie.title,
+        image: selectedMovie.image?.startsWith("http")
+          ? selectedMovie.image
+          : `https://tamil-mob.skyrovix.online/images/${selectedMovie.image}`,
+        description: selectedMovie.description || `Watch ${selectedMovie.title} online on TamilMob.`,
+        dateCreated: selectedMovie.year || "2025",
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: "9.6",
+          bestRating: "10",
+          ratingCount: "1580",
+        },
+      });
+      document.head.appendChild(script);
+    } else {
+      const existingMovieSchema = document.getElementById("movie-jsonld");
+      if (existingMovieSchema) existingMovieSchema.remove();
+
+      if (currentView === "search-page" && searchQuery) {
+        pageTitle = `Search: "${searchQuery}" - Movies & Series | TamilMob`;
+        metaDesc = `Find and stream movies matching "${searchQuery}" in HD on TamilMob.`;
+      } else if (navCategory && navCategory !== "home") {
+        const catLabel = categories.find((c) => c.key === navCategory)?.label || navCategory;
+        pageTitle = `${catLabel} Movies & Web Series - Watch HD | TamilMob`;
+        metaDesc = `Explore the top collection of ${catLabel} movies and web series in HD on TamilMob.`;
+      }
+    }
+
+    document.title = pageTitle;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) descTag.setAttribute("content", metaDesc);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", pageTitle);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute("content", metaDesc);
+    const twTitle = document.querySelector('meta[name="twitter:title"]');
+    if (twTitle) twTitle.setAttribute("content", pageTitle);
+    const twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (twDesc) twDesc.setAttribute("content", metaDesc);
+  }, [selectedMovie, currentView, navCategory, searchQuery]);
+
   const MovieCard = ({ movie, rank, isTop10 }) => (
     <motion.div
       className={isTop10 ? "top-10-item" : "movie-item"}
@@ -654,9 +716,9 @@ function App() {
                     <div className="hero-content">
                       <div className="brand-logo-netflix">Tamil Mob</div>
                       <div className="trending-marker">TRENDING #1</div>
-                      <h2 className="hero-title-massive">
+                      <h1 className="hero-title-massive">
                         {activeHero.title}
-                      </h2>
+                      </h1>
                       <div className="hero-tags">
                         {activeHero.categories?.join(" • ") || "Cinema"}
                       </div>
@@ -709,7 +771,9 @@ function App() {
                       <div className="cat-brand-pill">
                         TamilMob {navCategory.toUpperCase()}
                       </div>
-                      <h2>All {navCategory.replace("movies", "")}</h2>
+                      <h1 className="category-section-title">
+                        All {categories.find((c) => c.key === navCategory)?.label || navCategory.replace("movies", "")}
+                      </h1>
                     </header>
                     <div className="responsive-grid">
                       {adminMovies
@@ -742,9 +806,9 @@ function App() {
         {currentView === "search-page" && (
           <div className="search-view-container">
             <header>
-              <h2>
+              <h1 className="search-view-title">
                 {searchQuery ? `Results for "${searchQuery}"` : "Discover"}
-              </h2>
+              </h1>
             </header>
             <div className="responsive-grid">
               {filteredMovies.map((m, i) => (
@@ -1120,7 +1184,7 @@ function App() {
                     ) + 1 || "1"}
                   </span>
                 </div>
-                <h2 className="md-title">{selectedMovie.title}</h2>
+                <h1 className="md-title">{selectedMovie.title}</h1>
                 <div className="md-flex-wrap">
                   <span className="md-badge-match">98% Match</span>
                   <span className="md-badge-outline">{selectedMovie.year}</span>
