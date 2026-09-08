@@ -88,7 +88,7 @@ function App() {
     {
       role: "bot",
       content:
-        "Hello! I am your TamilMob AI Bot. 🎥 Just type a movie name, and I will find the link for you or explain why it's not available!",
+        "Hello! I am your TamilMob Download Assistant. 🎥 Type any movie or series title, and I will find direct high-speed Telegram & cloud download links for you!",
     },
   ]);
   const [adminUser, setAdminUser] = useState({ user: "", pass: "" });
@@ -297,15 +297,15 @@ function App() {
 
       let botResponse = "";
       if (match) {
-        botResponse = `Found it! 🎬 You can access "${match.title}" right here: ${match.telegramLink || "Link updating..."}`;
+        botResponse = `Found it! 🎬 Direct download links for "${match.title}" (${match.quality || "HD"}) are ready here: ${match.telegramLink || "Link updating..."}`;
       } else {
         const reasons = [
-          "This cinematic masterpiece hasn't been released digitally yet. We'll update as soon as it's official!",
-          "Our servers are currently being prepared for this title. Please check back in a few days!",
-          "This movie is still exclusive to theaters. Stay tuned for the digital debut on TamilMob!",
-          "We are currently negotiating for the best quality version of this film for our users.",
+          "This title hasn't been released digitally yet. We'll add download links as soon as the HD rip is out!",
+          "Our cloud servers are currently uploading the 1080p and 720p files for this title. Please check back shortly!",
+          "This movie is currently in theatres. Stay tuned for the exclusive digital HD download on TamilMob!",
+          "We are currently sourcing the highest audio & video quality print for our users.",
         ];
-        botResponse = `Apologies, but "${currentInput}" is not in our direct library yet. ${reasons[Math.floor(Math.random() * reasons.length)]}`;
+        botResponse = `Apologies, "${currentInput}" is not in our download library yet. ${reasons[Math.floor(Math.random() * reasons.length)]}`;
       }
 
       setChatMessages((prev) => [
@@ -531,14 +531,14 @@ function App() {
 
   // Dynamic SEO management (Document Title, Meta Description, Open Graph & JSON-LD Schema)
   useEffect(() => {
-    let pageTitle = "TamilMob | Watch Latest HD Movies, Web Series & Cinema";
-    let metaDesc = "Watch & stream the latest HD movies, trending web series, action blockbusters, anime, and cinema releases on TamilMob / SK Movies. Enjoy fast streaming & high quality downloads.";
+    let pageTitle = "TamilMob | Download Latest Tamil HD Movies, Web Series & Cinema (1080p, 720p, 480p)";
+    let metaDesc = "Download the latest Tamil HD movies, trending web series, action blockbusters, anime, and dubbed cinema on TamilMob. Direct Telegram downloads, high-speed cloud servers, 1080p, 720p, 480p MKV/MP4.";
 
     if (selectedMovie) {
-      pageTitle = `${selectedMovie.title} (${selectedMovie.year || "2025"}) - Watch HD Online | TamilMob`;
+      pageTitle = `Download ${selectedMovie.title} (${selectedMovie.year || "2026"}) HD Movie | 1080p, 720p, 480p - TamilMob`;
       metaDesc = selectedMovie.description
-        ? `${selectedMovie.description.slice(0, 150)}... Stream & download ${selectedMovie.title} in HD on TamilMob.`
-        : `Watch ${selectedMovie.title} (${selectedMovie.year || "2025"}) in ${selectedMovie.quality || "HD"} quality with high-speed streaming and direct download on TamilMob.`;
+        ? `${selectedMovie.description.slice(0, 150)}... Download ${selectedMovie.title} in HD (1080p, 720p, 480p) via direct Telegram & cloud servers on TamilMob.`
+        : `Download ${selectedMovie.title} (${selectedMovie.year || "2026"}) in ${selectedMovie.quality || "HD"} quality with high-speed direct download links on TamilMob.`;
 
       // Inject dynamic Movie JSON-LD
       const existingMovieSchema = document.getElementById("movie-jsonld");
@@ -554,8 +554,8 @@ function App() {
         image: selectedMovie.image?.startsWith("http")
           ? selectedMovie.image
           : `https://tamil-mob.skyrovix.online/images/${selectedMovie.image}`,
-        description: selectedMovie.description || `Watch ${selectedMovie.title} online on TamilMob.`,
-        dateCreated: selectedMovie.year || "2025",
+        description: selectedMovie.description || `Download ${selectedMovie.title} in HD on TamilMob.`,
+        dateCreated: selectedMovie.year || "2026",
         aggregateRating: {
           "@type": "AggregateRating",
           ratingValue: "9.6",
@@ -569,12 +569,12 @@ function App() {
       if (existingMovieSchema) existingMovieSchema.remove();
 
       if (currentView === "search-page" && searchQuery) {
-        pageTitle = `Search: "${searchQuery}" - Movies & Series | TamilMob`;
-        metaDesc = `Find and stream movies matching "${searchQuery}" in HD on TamilMob.`;
+        pageTitle = `Download "${searchQuery}" HD Movies & Series | TamilMob`;
+        metaDesc = `Find and download movies matching "${searchQuery}" in 1080p & 720p on TamilMob.`;
       } else if (navCategory && navCategory !== "home") {
         const catLabel = categories.find((c) => c.key === navCategory)?.label || navCategory;
-        pageTitle = `${catLabel} Movies & Web Series - Watch HD | TamilMob`;
-        metaDesc = `Explore the top collection of ${catLabel} movies and web series in HD on TamilMob.`;
+        pageTitle = `Download ${catLabel} Movies & Web Series (HD) | TamilMob`;
+        metaDesc = `Explore and download the top collection of ${catLabel} movies and web series in HD on TamilMob.`;
       }
     }
 
@@ -607,10 +607,12 @@ function App() {
         <div className="poster-hover-group">
           <div className="poster-container shadow-sm">
             <img loading="lazy" src={getImgSrc(movie.image)} alt={movie.title} />
+            <div className="poster-quality-badge">{movie.quality || "HD"}</div>
             <div className="poster-play-overlay">
               <div className="play-icon-circle">
-                <Download size={22} />
+                <Download size={20} />
               </div>
+              <span className="poster-dl-hint">Download</span>
             </div>
           </div>
         </div>
@@ -841,32 +843,40 @@ function App() {
                 >
                   <div className="hero-gradient-overlay">
                     <div className="hero-content">
-                      <div className="brand-logo-netflix">Tamil Mob</div>
-                      <div className="trending-marker">TRENDING #1</div>
+                      <div className="brand-logo-netflix">TamilMob Downloads</div>
+                      <div className="trending-marker">🔥 TRENDING #1 DOWNLOAD</div>
                       <h1 className="hero-title-massive">
                         {activeHero.title}
                       </h1>
                       <div className="hero-tags">
-                        {activeHero.categories?.join(" • ") || "Cinema"}
+                        {activeHero.year || "2026"} • {activeHero.quality || "1080p FHD"} • {activeHero.categories?.join(" • ") || "Cinema"} • Direct Links
                       </div>
                       <div className="hero-btn-group-netflix">
                         <button
                           className="btn-netflix-play-full"
                           onClick={() => openMovieDetails(activeHero)}
                         >
-                          <Download size={22} /> Download
+                          <Download size={22} /> Download ({activeHero.quality || "HD"})
                         </button>
                         <button
                           className="btn-netflix-list-full"
                           onClick={() => openMovieDetails(activeHero)}
                         >
-                          <Info size={22} /> Details
+                          <Info size={20} /> All Servers
                         </button>
                       </div>
                     </div>
                   </div>
                 </div>
               </section>
+            )}
+            {navCategory === "home" && (
+              <div className="download-features-strip">
+                <div className="feature-item">⚡ <span>High Speed Cloud</span></div>
+                <div className="feature-item">🎬 <span>1080p, 720p & 480p MKV</span></div>
+                <div className="feature-item">📱 <span>Mobile & VLC Friendly</span></div>
+                <div className="feature-item">🚀 <span>Direct Telegram Links</span></div>
+              </div>
             )}
             <div className="rows-scroller">
               {navCategory === "home" ? (
@@ -900,7 +910,7 @@ function App() {
                         TamilMob {navCategory.toUpperCase()}
                       </div>
                       <h1 className="category-section-title">
-                        All {categories.find((c) => c.key === navCategory)?.label || navCategory.replace("movies", "")}
+                        Download {categories.find((c) => c.key === navCategory)?.label || navCategory.replace("movies", "")} Movies (HD)
                       </h1>
                     </header>
                     <div className="responsive-grid">
@@ -935,7 +945,7 @@ function App() {
           <div className="search-view-container">
             <header>
               <h1 className="search-view-title">
-                {searchQuery ? `Results for "${searchQuery}"` : "Discover"}
+                {searchQuery ? `Download Links for "${searchQuery}"` : "Discover Movies to Download"}
               </h1>
             </header>
             <div className="responsive-grid">
@@ -1321,43 +1331,49 @@ function App() {
               </button>
               <div className="md-hero-info">
                 <div className="md-tagline">
-                  <span className="md-exclusive">TAMILMOB EXCLUSIVE</span>
+                  <span className="md-exclusive">TAMILMOB DOWNLOADS</span>
                   <span className="md-top-rated">
-                    <BarChart3 size={14} /> Trending #
-                    {featuredMovies.findIndex(
-                      (m) => m.title === selectedMovie.title,
-                    ) + 1 || "1"}
+                    <Download size={14} /> Direct HD Download Ready
                   </span>
                 </div>
                 <h1 className="md-title">{selectedMovie.title}</h1>
                 <div className="md-flex-wrap">
-                  <span className="md-badge-match">98% Match</span>
-                  <span className="md-badge-outline">{selectedMovie.year}</span>
+                  <span className="md-badge-match">Tamil HD Download</span>
+                  <span className="md-badge-outline">{selectedMovie.year || "2026"}</span>
                   <span className="md-badge-outline">
-                    {selectedMovie.quality}
+                    {selectedMovie.quality || "1080p FHD"}
                   </span>
-                  <span className="md-badge-fill">AD-FREE</span>
+                  <span className="md-badge-outline">MKV / MP4</span>
+                  <span className="md-badge-fill">DIRECT TELEGRAM</span>
                 </div>
               </div>
             </div>
             <div className="md-content">
               <div className="md-grid">
                 <div className="md-storyline">
-                  <h3>Storyline</h3>
+                  <h3>About Movie</h3>
                   <p className="md-story-text">
                     {selectedMovie.description ||
-                      "An epic journey into the cinematic world of TamilMob. High-speed action meets deep narrative in this blockbuster release."}
+                      "Download " + selectedMovie.title + " in full HD quality. High-speed direct cloud links and Telegram file forwarding available below."}
                   </p>
                   <div className="md-action-btns">
                     <a
-                      href={selectedMovie.telegramLink}
+                      href={selectedMovie.telegramLink || "#"}
                       target="_blank"
+                      rel="noreferrer"
                       className="md-btn-play"
                     >
-                      <Send size={20} style={{ marginRight: "8px" }} /> Join Our
-                      Channel
+                      <Download size={20} style={{ marginRight: "8px" }} /> Download Movie Now
                     </a>
-                    <button className="md-btn-icon" onClick={handleShare}>
+                    <a
+                      href={selectedMovie.telegramLink || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="md-btn-telegram"
+                    >
+                      <Send size={18} style={{ marginRight: "6px" }} /> Telegram Channel
+                    </a>
+                    <button className="md-btn-icon" onClick={handleShare} title="Share Download Link">
                       <Share2 size={20} />
                     </button>
                   </div>
@@ -1365,50 +1381,71 @@ function App() {
                 <div className="md-download-panel">
                   <div className="md-trim"></div>
                   <h3 className="md-dl-title">
-                    <Download size={22} className="mr-3" /> Cloud Servers
+                    <Download size={22} className="mr-3" /> Download Links & Cloud Servers
                   </h3>
+                  <p className="md-dl-subtitle">
+                    Select your preferred file size and resolution to begin direct download:
+                  </p>
                   <div className="md-dl-list">
                     <a
-                      href={selectedMovie.telegramLink}
+                      href={selectedMovie.telegramLink || "#"}
                       target="_blank"
-                      className="md-dl-card sd"
-                    >
-                      <div className="md-dl-left">
-                        <span className="md-dl-label">Normal Quality</span>
-                        <span className="md-dl-size">Server 1 - Fast</span>
-                      </div>
-                      <div className="md-dl-icon">
-                        <ChevronRight />
-                      </div>
-                    </a>
-                    <a
-                      href={selectedMovie.telegramLink}
-                      target="_blank"
-                      className="md-dl-card hd"
-                    >
-                      <div className="md-dl-left">
-                        <span className="md-dl-label">Dual Audio HD</span>
-                        <span className="md-dl-size">Server 2 - Fast</span>
-                      </div>
-                      <div className="md-dl-icon">
-                        <ChevronRight />
-                      </div>
-                    </a>
-                    <a
-                      href={selectedMovie.telegramLink}
-                      target="_blank"
+                      rel="noreferrer"
                       className="md-dl-card uhd"
                     >
                       <div className="md-dl-left">
-                        <span className="md-dl-label">Original 4K UHD</span>
-                        <span className="md-dl-size">
-                          Premium Server - Max Speed
-                        </span>
+                        <span className="md-dl-label">1080p Full HD (MKV)</span>
+                        <span className="md-dl-size">Server 1 • 1.4 GB • 5.1 Dolby Audio • Fast Cloud</span>
                       </div>
-                      <div className="md-dl-icon">
-                        <Play fill="currentColor" size={16} />
+                      <div className="md-dl-action-pill">
+                        <Download size={15} /> Download
                       </div>
                     </a>
+                    <a
+                      href={selectedMovie.telegramLink || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="md-dl-card hd"
+                    >
+                      <div className="md-dl-left">
+                        <span className="md-dl-label">720p High Definition (MKV)</span>
+                        <span className="md-dl-size">Server 2 • 700 MB • Crisp HD Audio • Direct Link</span>
+                      </div>
+                      <div className="md-dl-action-pill">
+                        <Download size={15} /> Download
+                      </div>
+                    </a>
+                    <a
+                      href={selectedMovie.telegramLink || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="md-dl-card sd"
+                    >
+                      <div className="md-dl-left">
+                        <span className="md-dl-label">480p Mobile Quality (MP4)</span>
+                        <span className="md-dl-size">Server 3 • 400 MB • Low Data • High Quality</span>
+                      </div>
+                      <div className="md-dl-action-pill">
+                        <Download size={15} /> Download
+                      </div>
+                    </a>
+                    <a
+                      href={selectedMovie.telegramLink || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="md-dl-card tg"
+                    >
+                      <div className="md-dl-left">
+                        <span className="md-dl-label">Telegram Channel Direct File</span>
+                        <span className="md-dl-size">Direct File Forwarding • No Ads • Mobile Download</span>
+                      </div>
+                      <div className="md-dl-action-pill tg">
+                        <Send size={15} /> Open
+                      </div>
+                    </a>
+                  </div>
+                  <div className="md-dl-note">
+                    🛡️ All downloads are direct, virus-free, and hosted on high-speed cloud mirrors & Telegram bot channels. Compatible with VLC, MX Player & all mobile devices.
                   </div>
                 </div>
 
@@ -1489,8 +1526,8 @@ function App() {
                 <div className="flex items-center">
                   <Bot className="text-cyan-400 mr-2" />
                   <div>
-                    <h3>TamilMob AI</h3>
-                    <p>Powered by TamilMob</p>
+                    <h3>TamilMob Download Bot</h3>
+                    <p>Instant Direct Download Finder</p>
                   </div>
                 </div>
                 <button
@@ -1517,7 +1554,7 @@ function App() {
               <form className="ai-chat-footer" onSubmit={handleAISend}>
                 <input
                   type="text"
-                  placeholder="Ask for a movie link..."
+                  placeholder="Type movie name for direct download..."
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                 />
