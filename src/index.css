@@ -1248,6 +1248,11 @@ body {
   opacity: 0.95;
 }
 
+.row-list-container {
+  position: relative;
+  width: 100%;
+}
+
 .row-list {
   display: flex;
   gap: 4px;
@@ -1272,12 +1277,18 @@ body {
   transition: 0.3s;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 769px) {
   .row-wrapper:hover .row-arrow {
     display: flex;
     align-items: center;
     justify-content: center;
     opacity: 1;
+  }
+}
+
+@media (max-width: 768px), (hover: none) {
+  .row-arrow {
+    display: none !important;
   }
 }
 
@@ -1465,6 +1476,21 @@ body {
 }
 
 @media (max-width: 480px) {
+  .rows-scroller {
+    padding-top: 0.5rem;
+  }
+  .row-wrapper {
+    margin-bottom: 1.25rem;
+  }
+  .row-info h3 {
+    font-size: 1.15rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+  }
+  .row-list {
+    padding: 4px 0 10px;
+    gap: 6px;
+  }
   .movie-item, .poster-container, .rank-wrapper {
     width: 100%;
   }
@@ -1499,6 +1525,18 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+
+/* Collapse empty or unfilled AdSense units to prevent blank gaps */
+.adsense-wrapper:empty,
+.adsense-wrapper:has(ins[data-ad-status="unfilled"]),
+ins.adsbygoogle[data-ad-status="unfilled"],
+ins.adsbygoogle[style*="display: none"] {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* Grid View */
