@@ -118,7 +118,11 @@ function App() {
         .select("*")
         .order("created_at", { ascending: false });
       if (!error && data && data.length > 0) {
-        setAdminMovies(data);
+        const normalizedData = data.map((m) => ({
+          ...m,
+          telegramLink: m.telegramLink || m.telegramlink || m.telegram_link || "#",
+        }));
+        setAdminMovies(normalizedData);
       } else if (error || !data || data.length === 0) {
         // Fallback to local catalog if database table is empty or not yet created
         setAdminMovies((prev) => (prev && prev.length > 0 ? prev : (initialMovies || [])));
@@ -358,7 +362,7 @@ function App() {
       telegramLink: "",
       categories: [],
       rank: 0,
-      year: "2025",
+      year: "2026",
       quality: "HD",
       rating: "98%",
       landscape_image: "",
@@ -366,14 +370,38 @@ function App() {
     setIsEditing(null);
   };
 
+  const upsertMovieWithColumnFallback = async (moviePayload) => {
+    const { id: _id, telegramLink, telegramlink, ...rest } = moviePayload;
+    const linkValue = telegramLink || telegramlink || "#";
+
+    // Primary: use PostgreSQL lowercase 'telegramlink'
+    let result = await supabase
+      .from("movies")
+      .upsert({ ...rest, telegramlink: linkValue }, { onConflict: "title" });
+
+    // Fallback 1: quoted camelCase 'telegramLink' if schema uses it
+    if (result.error && result.error.message && result.error.message.toLowerCase().includes("telegramlink")) {
+      result = await supabase
+        .from("movies")
+        .upsert({ ...rest, telegramLink: linkValue }, { onConflict: "title" });
+    }
+
+    // Fallback 2: upsert without telegram link if column is absent entirely
+    if (result.error && result.error.message && result.error.message.toLowerCase().includes("telegram")) {
+      result = await supabase
+        .from("movies")
+        .upsert({ ...rest }, { onConflict: "title" });
+    }
+
+    return result;
+  };
+
   const handleAddMovie = async () => {
     if (!newMovie.title || !newMovie.image)
       return alert("Title and Image filename required!");
     setIsSyncing(true);
     const { id: _id, ...movieToSave } = { ...newMovie };
-    const { error } = await supabase
-      .from("movies")
-      .upsert(movieToSave, { onConflict: "title" });
+    const { error } = await upsertMovieWithColumnFallback(movieToSave);
     if (error) {
       alert("Sync Notice: " + error.message + " (Updated locally in current session)");
       setAdminMovies((prev) => {
@@ -393,12 +421,13 @@ function App() {
         telegramLink: "",
         categories: [],
         rank: 0,
-        year: "2025",
+        year: "2026",
         quality: "HD",
         rating: "98%",
         landscape_image: "",
       });
       setIsEditing(null);
+      await fetchMovies();
     }
     setIsSyncing(false);
   };
@@ -419,7 +448,7 @@ function App() {
     try {
       for (const m of initialMovies) {
         const { id: _id, ...movieToSave } = m;
-        const { error } = await supabase.from("movies").upsert(movieToSave, { onConflict: "title" });
+        const { error } = await upsertMovieWithColumnFallback(movieToSave);
         if (!error) successCount++;
       }
       alert(`Seeded ${successCount} / ${initialMovies.length} movies to Supabase!`);
@@ -1188,7 +1217,10 @@ function App() {
                           <button
                             className="btn-icon-admin edit"
                             onClick={() => {
-                              setNewMovie(m);
+                              setNewMovie({
+                                ...m,
+                                telegramLink: m.telegramLink || m.telegramlink || m.telegram_link || "",
+                              });
                               setIsEditing(m.title);
                               window.scrollTo(0, 0);
                             }}

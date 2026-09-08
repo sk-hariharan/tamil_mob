@@ -8,26 +8,38 @@ CREATE TABLE IF NOT EXISTS public.movies (
   description TEXT,
   image TEXT,
   landscape_image TEXT,
-  telegramLink TEXT DEFAULT '#',
+  telegramlink TEXT DEFAULT '#',
+  "telegramLink" TEXT DEFAULT '#',
   categories TEXT[] DEFAULT '{}',
   rank INTEGER DEFAULT 0,
-  year TEXT DEFAULT '2025',
+  year TEXT DEFAULT '2026',
   quality TEXT DEFAULT 'HD',
   rating TEXT DEFAULT '98%',
   created_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
--- 2. Enable Row Level Security (RLS)
+-- 2. Add both column variations if the table already existed with only one of them
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='movies' AND column_name='telegramlink') THEN
+    ALTER TABLE public.movies ADD COLUMN telegramlink TEXT DEFAULT '#';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='movies' AND column_name='telegramLink') THEN
+    ALTER TABLE public.movies ADD COLUMN "telegramLink" TEXT DEFAULT '#';
+  END IF;
+END $$;
+
+-- 3. Enable Row Level Security (RLS)
 ALTER TABLE public.movies ENABLE ROW LEVEL SECURITY;
 
--- 3. Policy to allow anyone (public & anonymous) to read movies
+-- 4. Policy to allow anyone (public & anonymous) to read movies
 DROP POLICY IF EXISTS "Allow public read access" ON public.movies;
 CREATE POLICY "Allow public read access" 
 ON public.movies 
 FOR SELECT 
 USING (true);
 
--- 4. Policy to allow all operations (insert, update, delete)
+-- 5. Policy to allow all operations (insert, update, delete)
 DROP POLICY IF EXISTS "Allow full access to movies" ON public.movies;
 CREATE POLICY "Allow full access to movies" 
 ON public.movies 
@@ -35,5 +47,5 @@ FOR ALL
 USING (true) 
 WITH CHECK (true);
 
--- 5. Enable Supabase Realtime for live updates
+-- 6. Enable Supabase Realtime for live updates
 ALTER PUBLICATION supabase_realtime ADD TABLE public.movies;
