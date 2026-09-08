@@ -102,7 +102,7 @@ function App() {
     telegramLink: "",
     categories: [],
     rank: 0,
-    year: "2025",
+    year: "2026",
     quality: "HD",
     rating: "98%",
     landscape_image: "",
@@ -133,17 +133,65 @@ function App() {
 
   useEffect(() => {
     fetchMovies();
-    const channel = supabase
-      .channel("movies-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "movies" },
-        () => fetchMovies(),
-      )
-      .subscribe();
+    let channel = null;
+
+    const setupSubscription = () => {
+      try {
+        if (channel) {
+          supabase.removeChannel(channel);
+        }
+        channel = supabase
+          .channel("movies-live")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "movies" },
+            () => fetchMovies(),
+          )
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR") {
+              console.warn("Realtime channel reconnecting...");
+            }
+          });
+      } catch (err) {
+        console.warn("Realtime channel setup:", err);
+      }
+    };
+
+    setupSubscription();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchMovies();
+      }
+    };
+
+    const handlePageShow = (event) => {
+      if (event.persisted) {
+        // Page was restored from Back-Forward Cache (bfcache)
+        fetchMovies();
+        setupSubscription();
+      }
+    };
+
+    const handlePageHide = () => {
+      // Cleanly teardown WebSocket before entering bfcache to prevent browser connection abort error
+      if (channel) {
+        supabase.removeChannel(channel);
+        channel = null;
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
-      supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("pagehide", handlePageHide);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
   }, []);
 
@@ -834,7 +882,6 @@ function App() {
                 </div>
                 <button
                   className="btn-exit-console"
-                  style={{ marginRight: "8px" }}
                   onClick={handleSeedSupabase}
                   title="Upload all local catalog movies to Supabase database"
                 >
