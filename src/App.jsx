@@ -374,19 +374,26 @@ function App() {
     const { id: _id, telegramLink, telegramlink, ...rest } = moviePayload;
     const linkValue = telegramLink || telegramlink || "#";
 
-    // Primary: use PostgreSQL lowercase 'telegramlink'
+    // Primary: send both telegramlink and telegramLink for maximum PostgreSQL / PostgREST compatibility
     let result = await supabase
       .from("movies")
-      .upsert({ ...rest, telegramlink: linkValue }, { onConflict: "title" });
+      .upsert({ ...rest, telegramlink: linkValue, telegramLink: linkValue }, { onConflict: "title" });
 
-    // Fallback 1: quoted camelCase 'telegramLink' if schema uses it
-    if (result.error && result.error.message && result.error.message.toLowerCase().includes("telegramlink")) {
+    // Fallback 1: lowercase only if quoted column is rejected
+    if (result.error) {
+      result = await supabase
+        .from("movies")
+        .upsert({ ...rest, telegramlink: linkValue }, { onConflict: "title" });
+    }
+
+    // Fallback 2: camelCase only
+    if (result.error) {
       result = await supabase
         .from("movies")
         .upsert({ ...rest, telegramLink: linkValue }, { onConflict: "title" });
     }
 
-    // Fallback 2: upsert without telegram link if column is absent entirely
+    // Fallback 3: upsert without telegram link if column is absent entirely
     if (result.error && result.error.message && result.error.message.toLowerCase().includes("telegram")) {
       result = await supabase
         .from("movies")
@@ -397,48 +404,90 @@ function App() {
   };
 
   const handleAddMovie = async () => {
-    if (!newMovie.title || !newMovie.image)
-      return alert("Title and Image filename required!");
+    if (!newMovie.title || !newMovie.title.trim())
+      return alert("Movie title is required!");
+    if (!newMovie.image || !newMovie.image.trim())
+      return alert("Poster image is required!");
+
     setIsSyncing(true);
-    const { id: _id, ...movieToSave } = { ...newMovie };
-    const { error } = await upsertMovieWithColumnFallback(movieToSave);
-    if (error) {
-      alert("Sync Notice: " + error.message + " (Updated locally in current session)");
-      setAdminMovies((prev) => {
-        const existing = prev.findIndex((m) => m.title === movieToSave.title);
-        if (existing >= 0) {
-          const updated = [...prev];
-          updated[existing] = movieToSave;
-          return updated;
-        }
-        return [movieToSave, ...prev];
-      });
-    } else {
-      setNewMovie({
-        title: "",
-        description: "",
-        image: "",
-        telegramLink: "",
-        categories: [],
-        rank: 0,
-        year: "2026",
-        quality: "HD",
-        rating: "98%",
-        landscape_image: "",
-      });
-      setIsEditing(null);
-      await fetchMovies();
+    try {
+      const { id: _id, ...movieToSave } = { ...newMovie };
+
+      // If user was editing and renamed the movie title, delete the previous title record
+      if (isEditing && isEditing !== movieToSave.title) {
+        await supabase.from("movies").delete().eq("title", isEditing);
+      }
+
+      const { error } = await upsertMovieWithColumnFallback(movieToSave);
+      if (error) {
+        alert("Sync Notice: " + error.message + " (Updated locally in current session)");
+        setAdminMovies((prev) => {
+          const existing = prev.findIndex((m) => m.title === movieToSave.title || (isEditing && m.title === isEditing));
+          if (existing >= 0) {
+            const updated = [...prev];
+            updated[existing] = { ...movieToSave, id: prev[existing]?.id };
+            return updated;
+          }
+          return [movieToSave, ...prev];
+        });
+      } else {
+        alert(isEditing ? `"${movieToSave.title}" updated successfully!` : `"${movieToSave.title}" published successfully to cloud!`);
+        setNewMovie({
+          title: "",
+          description: "",
+          image: "",
+          telegramLink: "",
+          categories: [],
+          rank: 0,
+          year: "2026",
+          quality: "HD",
+          rating: "98%",
+          landscape_image: "",
+        });
+        setIsEditing(null);
+        await fetchMovies();
+      }
+    } catch (err) {
+      console.error("Save movie error:", err);
+      alert("Error saving movie: " + (err.message || err));
+    } finally {
+      setIsSyncing(false);
     }
-    setIsSyncing(false);
   };
 
-  const deleteMovie = async (title) => {
-    if (!window.confirm(`Delete ${title} globally?`)) return;
+  const deleteMovie = async (movieOrTitle) => {
+    const movie = typeof movieOrTitle === "object" && movieOrTitle !== null ? movieOrTitle : null;
+    const title = movie ? movie.title : movieOrTitle;
+    const id = movie ? movie.id : null;
+
+    if (!window.confirm(`Delete "${title}" permanently?`)) return;
+
     setIsSyncing(true);
-    const { error } = await supabase.from("movies").delete().eq("title", title);
-    if (error) alert("Delete Notice: " + error.message + " (Removed locally)");
-    setAdminMovies((prev) => prev.filter((m) => m.title !== title));
-    setIsSyncing(false);
+    try {
+      let query = supabase.from("movies").delete();
+      if (id) {
+        query = query.eq("id", id);
+      } else {
+        query = query.eq("title", title);
+      }
+      const { error } = await query;
+      if (error) {
+        console.error("Delete error from Supabase:", error);
+        alert("Delete Notice: " + error.message + " (Removed locally)");
+      } else {
+        alert(`"${title}" deleted successfully!`);
+      }
+      setAdminMovies((prev) => prev.filter((m) => (id ? m.id !== id : m.title !== title)));
+      if (isEditing === title) {
+        handleResetForm();
+      }
+      await fetchMovies();
+    } catch (err) {
+      console.error("Delete exception:", err);
+      setAdminMovies((prev) => prev.filter((m) => (id ? m.id !== id : m.title !== title)));
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handleSeedSupabase = async () => {
@@ -1050,7 +1099,7 @@ function App() {
                     <label>Poster Image</label>
                     <div className="custom-file-dropzone">
                       <Plus size={24} className="dropzone-icon" />
-                      <span>Choose Poster</span>
+                      <span>Choose Poster File</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1064,6 +1113,13 @@ function App() {
                         }}
                       />
                     </div>
+                    <input
+                      type="text"
+                      className="mt-2 text-xs"
+                      placeholder="Or enter image filename/URL (e.g. poster.jpg or https://...)"
+                      value={newMovie.image && !newMovie.image.startsWith("data:") ? newMovie.image : ""}
+                      onChange={(e) => setNewMovie((prev) => ({ ...prev, image: e.target.value }))}
+                    />
                     {newMovie.image && (
                       <div className="preview-container-admin">
                         <img
@@ -1081,7 +1137,7 @@ function App() {
                     <label>Landscape Image</label>
                     <div className="custom-file-dropzone">
                       <Plus size={24} className="dropzone-icon" />
-                      <span>Choose Landscape</span>
+                      <span>Choose Landscape File</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1095,6 +1151,13 @@ function App() {
                         }}
                       />
                     </div>
+                    <input
+                      type="text"
+                      className="mt-2 text-xs"
+                      placeholder="Or enter landscape filename/URL (e.g. hero.jpg or https://...)"
+                      value={newMovie.landscape_image && !newMovie.landscape_image.startsWith("data:") ? newMovie.landscape_image : ""}
+                      onChange={(e) => setNewMovie((prev) => ({ ...prev, landscape_image: e.target.value }))}
+                    />
                     {newMovie.landscape_image && (
                       <div className="preview-container-admin">
                         <img
@@ -1229,7 +1292,8 @@ function App() {
                           </button>
                           <button
                             className="btn-icon-admin del"
-                            onClick={() => deleteMovie(m.title)}
+                            onClick={() => deleteMovie(m)}
+                            title="Delete Movie"
                           >
                             <Trash2 size={16} />
                           </button>
