@@ -783,6 +783,28 @@ function App() {
                     onFocus={() => setShowSuggestions(true)}
                     autoFocus
                   />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      className="search-action-btn"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setShowSuggestions(false);
+                      }}
+                    >
+                      <X size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="search-action-btn"
+                      aria-label="Close search"
+                      onClick={() => showView("home-page", "home")}
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
                   {/* Live Autocomplete Dropdown */}
                   {showSuggestions && searchSuggestions.length > 0 && (
                     <div className="search-suggestions-dropdown">
@@ -799,7 +821,7 @@ function App() {
                           }}
                         >
                           <img
-                            src={movie.image}
+                            src={getImgSrc(movie.image)}
                             alt={movie.title}
                             className="suggestion-poster"
                             onError={(e) => { e.target.style.display = 'none'; }}
@@ -869,14 +891,6 @@ function App() {
                   </div>
                 </div>
               </section>
-            )}
-            {navCategory === "home" && (
-              <div className="download-features-strip">
-                <div className="feature-item">⚡ <span>High Speed Cloud</span></div>
-                <div className="feature-item">🎬 <span>1080p, 720p & 480p MKV</span></div>
-                <div className="feature-item">📱 <span>Mobile & VLC Friendly</span></div>
-                <div className="feature-item">🚀 <span>Direct Telegram Links</span></div>
-              </div>
             )}
             <div className="rows-scroller">
               {navCategory === "home" ? (
@@ -1460,7 +1474,7 @@ function App() {
                         className="md-rec-card"
                         onClick={() => openMovieDetails(m)}
                       >
-                        <img src={`images/${m.image}`} alt={m.title} />
+                        <img loading="lazy" src={getImgSrc(m.image)} alt={m.title} />
                         <div className="md-rec-overlay">
                           <div className="md-rec-play">
                             <Play fill="white" size={18} />
