@@ -8,8 +8,8 @@ CREATE TABLE IF NOT EXISTS public.movies (
   description TEXT,
   image TEXT,
   landscape_image TEXT,
-  telegramlink TEXT DEFAULT '#',
-  "telegramLink" TEXT DEFAULT '#',
+  telegramlink TEXT DEFAULT 'https://t.me/tamil_mob_movie',
+  "telegramLink" TEXT DEFAULT 'https://t.me/tamil_mob_movie',
   categories TEXT[] DEFAULT '{}',
   rank INTEGER DEFAULT 0,
   year TEXT DEFAULT '2026',
@@ -22,10 +22,10 @@ CREATE TABLE IF NOT EXISTS public.movies (
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='movies' AND column_name='telegramlink') THEN
-    ALTER TABLE public.movies ADD COLUMN telegramlink TEXT DEFAULT '#';
+    ALTER TABLE public.movies ADD COLUMN telegramlink TEXT DEFAULT 'https://t.me/tamil_mob_movie';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='movies' AND column_name='telegramLink') THEN
-    ALTER TABLE public.movies ADD COLUMN "telegramLink" TEXT DEFAULT '#';
+    ALTER TABLE public.movies ADD COLUMN "telegramLink" TEXT DEFAULT 'https://t.me/tamil_mob_movie';
   END IF;
 END $$;
 

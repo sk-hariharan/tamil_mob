@@ -35,6 +35,14 @@ import { categories, movies as initialMovies } from "./data/movies";
 import AdSenseBanner from "./components/AdSenseBanner";
 import "./index.css";
 
+const SITE_URL = "https://tamil-mob.skyrovix.online";
+const MAIN_TELEGRAM_CHANNEL = "https://t.me/tamil_mob_movie";
+
+const getTelegramLink = (link) => {
+  if (!link || !link.trim() || link.trim() === "#") return MAIN_TELEGRAM_CHANNEL;
+  return link.trim();
+};
+
 const getImgSrc = (img) => {
   if (!img) return '';
   if (img.startsWith('data:') || img.startsWith('http://') || img.startsWith('https://')) return img;
@@ -120,7 +128,7 @@ function App() {
       if (!error && data && data.length > 0) {
         const normalizedData = data.map((m) => ({
           ...m,
-          telegramLink: m.telegramLink || m.telegramlink || m.telegram_link || "#",
+          telegramLink: getTelegramLink(m.telegramLink || m.telegramlink || m.telegram_link),
         }));
         setAdminMovies(normalizedData);
       } else if (error || !data || data.length === 0) {
@@ -297,7 +305,7 @@ function App() {
 
       let botResponse = "";
       if (match) {
-        botResponse = `Found it! 🎬 Direct download links for "${match.title}" (${match.quality || "HD"}) are ready here: ${match.telegramLink || "Link updating..."}`;
+        botResponse = `Found it! 🎬 Direct download links for "${match.title}" (${match.quality || "HD"}) are ready here: ${getTelegramLink(match.telegramLink)}`;
       } else {
         const reasons = [
           "This title hasn't been released digitally yet. We'll add download links as soon as the HD rip is out!",
@@ -320,15 +328,80 @@ function App() {
     if (scrolled !== isScrolled) setIsScrolled(scrolled);
   }, [isScrolled]);
 
+  const syncUrl = useCallback((params = {}, replace = false) => {
+    const url = new URL(window.location.href);
+    url.search = "";
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) url.searchParams.set(key, value);
+    });
+    const nextUrl = `${url.pathname}${url.search}`;
+    if (`${window.location.pathname}${window.location.search}` === nextUrl) return;
+    if (replace) {
+      window.history.replaceState({}, "", nextUrl);
+    } else {
+      window.history.pushState({}, "", nextUrl);
+    }
+  }, []);
+
+  // Hydrate initial view from URL query parameters (?movie=, ?cat=, ?q=) and handle browser back/forward
+  useEffect(() => {
+    const applyRouteFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const movieParam = params.get("movie");
+      const catParam = params.get("cat");
+      const qParam = params.get("q");
+
+      if (movieParam) {
+        const match = adminMovies.find(
+          (m) => m.title?.toLowerCase() === movieParam.toLowerCase(),
+        );
+        if (match) {
+          setSelectedMovie(match);
+          setCurrentView("movie-details");
+          setIsSearching(false);
+          return;
+        }
+      }
+
+      if (qParam !== null) {
+        setSearchQuery(qParam);
+        setSelectedMovie(null);
+        setCurrentView("search-page");
+        setNavCategory("search");
+        setIsSearching(true);
+        return;
+      }
+
+      if (catParam) {
+        setSelectedMovie(null);
+        setCurrentView("home-page");
+        setNavCategory(catParam.toLowerCase());
+        setIsSearching(false);
+        return;
+      }
+
+      setSelectedMovie(null);
+      setCurrentView((prev) => (prev === "admin-dashboard" || prev === "admin-login" ? prev : "home-page"));
+      setNavCategory("home");
+      setIsSearching(false);
+    };
+
+    applyRouteFromUrl();
+    window.addEventListener("popstate", applyRouteFromUrl);
+    return () => window.removeEventListener("popstate", applyRouteFromUrl);
+  }, [adminMovies]);
+
   const openMovieDetails = (movie) => {
     setSelectedMovie(movie);
     setCurrentView("movie-details");
+    syncUrl({ movie: movie.title });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const closeMovieDetails = () => {
     setSelectedMovie(null);
     setCurrentView("home-page");
+    syncUrl(navCategory && navCategory !== "home" && navCategory !== "search" ? { cat: navCategory } : {});
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -339,7 +412,15 @@ function App() {
     setSelectedMovie(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
     setIsSearching(view === "search-page");
-    if (view !== "search-page") setSearchQuery("");
+    if (view === "search-page") {
+      syncUrl(searchQuery.trim() ? { q: searchQuery.trim() } : { q: "" });
+    } else if (view === "home-page") {
+      const nextCat = cat || navCategory;
+      syncUrl(nextCat && nextCat !== "home" && nextCat !== "search" ? { cat: nextCat } : {});
+      setSearchQuery("");
+    } else {
+      setSearchQuery("");
+    }
   };
 
   const loginAdmin = () => {
@@ -372,7 +453,7 @@ function App() {
 
   const upsertMovieWithColumnFallback = async (moviePayload) => {
     const { id: _id, telegramLink, telegramlink, ...rest } = moviePayload;
-    const linkValue = telegramLink || telegramlink || "#";
+    const linkValue = getTelegramLink(telegramLink || telegramlink);
 
     // Primary: send both telegramlink and telegramLink for maximum PostgreSQL / PostgREST compatibility
     let result = await supabase
@@ -529,33 +610,54 @@ function App() {
     }
   }, [currentView, navCategory, featuredMovies.length, selectedMovie]);
 
-  // Dynamic SEO management (Document Title, Meta Description, Open Graph & JSON-LD Schema)
+  // Dynamic SEO management (Title, Description, Canonical, OG/Twitter, Movie & Breadcrumb JSON-LD)
   useEffect(() => {
-    let pageTitle = "TamilMob | Download Latest Tamil HD Movies, Web Series & Cinema (1080p, 720p, 480p)";
-    let metaDesc = "Download the latest Tamil HD movies, trending web series, action blockbusters, anime, and dubbed cinema on TamilMob. Direct Telegram downloads, high-speed cloud servers, 1080p, 720p, 480p MKV/MP4.";
+    let pageTitle = "TamilMob | Latest Tamil HD Movies, Web Series & Cinema (1080p, 720p, 480p)";
+    let metaDesc = "Explore and download the latest Tamil HD movies, trending web series, action blockbusters, K-dramas, anime, and dubbed cinema on TamilMob. Direct Telegram links in 1080p, 720p & 480p.";
+    let canonicalUrl = `${SITE_URL}/`;
+    let ogImage = `${SITE_URL}/tamil_mob_logo.png`;
+    let ogType = "website";
+
+    const existingMovieSchema = document.getElementById("movie-jsonld");
+    if (existingMovieSchema) existingMovieSchema.remove();
+    const existingBreadcrumbSchema = document.getElementById("breadcrumb-jsonld");
+    if (existingBreadcrumbSchema) existingBreadcrumbSchema.remove();
+
+    const injectSchema = (id, data) => {
+      const script = document.createElement("script");
+      script.id = id;
+      script.type = "application/ld+json";
+      script.text = JSON.stringify(data);
+      document.head.appendChild(script);
+    };
 
     if (selectedMovie) {
-      pageTitle = `Download ${selectedMovie.title} (${selectedMovie.year || "2026"}) HD Movie | 1080p, 720p, 480p - TamilMob`;
+      const year = selectedMovie.year || "2026";
+      const quality = selectedMovie.quality || "HD";
+      canonicalUrl = `${SITE_URL}/?movie=${encodeURIComponent(selectedMovie.title)}`;
+      ogImage = getImgSrc(selectedMovie.image).startsWith("http")
+        ? getImgSrc(selectedMovie.image)
+        : `${SITE_URL}${getImgSrc(selectedMovie.image)}`;
+      ogType = "video.movie";
+      pageTitle = `Download ${selectedMovie.title} (${year}) ${quality} | 1080p, 720p, 480p - TamilMob`;
       metaDesc = selectedMovie.description
-        ? `${selectedMovie.description.slice(0, 150)}... Download ${selectedMovie.title} in HD (1080p, 720p, 480p) via direct Telegram & cloud servers on TamilMob.`
-        : `Download ${selectedMovie.title} (${selectedMovie.year || "2026"}) in ${selectedMovie.quality || "HD"} quality with high-speed direct download links on TamilMob.`;
+        ? `${selectedMovie.description.slice(0, 145)}... Get ${selectedMovie.title} (${year}) in ${quality} (1080p, 720p, 480p) with direct Telegram links on TamilMob.`
+        : `Get ${selectedMovie.title} (${year}) in ${quality} quality (1080p, 720p, 480p) with direct Telegram links on TamilMob.`;
 
-      // Inject dynamic Movie JSON-LD
-      const existingMovieSchema = document.getElementById("movie-jsonld");
-      if (existingMovieSchema) existingMovieSchema.remove();
-
-      const script = document.createElement("script");
-      script.id = "movie-jsonld";
-      script.type = "application/ld+json";
-      script.text = JSON.stringify({
+      injectSchema("movie-jsonld", {
         "@context": "https://schema.org",
         "@type": "Movie",
         name: selectedMovie.title,
-        image: selectedMovie.image?.startsWith("http")
-          ? selectedMovie.image
-          : `https://tamil-mob.skyrovix.online/images/${selectedMovie.image}`,
-        description: selectedMovie.description || `Download ${selectedMovie.title} in HD on TamilMob.`,
-        dateCreated: selectedMovie.year || "2026",
+        url: canonicalUrl,
+        image: ogImage,
+        description: metaDesc,
+        dateCreated: year,
+        datePublished: year,
+        genre: selectedMovie.categories || ["Tamil Cinema"],
+        potentialAction: {
+          "@type": "WatchAction",
+          target: getTelegramLink(selectedMovie.telegramLink),
+        },
         aggregateRating: {
           "@type": "AggregateRating",
           ratingValue: "9.6",
@@ -563,32 +665,52 @@ function App() {
           ratingCount: "1580",
         },
       });
-      document.head.appendChild(script);
-    } else {
-      const existingMovieSchema = document.getElementById("movie-jsonld");
-      if (existingMovieSchema) existingMovieSchema.remove();
 
-      if (currentView === "search-page" && searchQuery) {
-        pageTitle = `Download "${searchQuery}" HD Movies & Series | TamilMob`;
-        metaDesc = `Find and download movies matching "${searchQuery}" in 1080p & 720p on TamilMob.`;
-      } else if (navCategory && navCategory !== "home") {
-        const catLabel = categories.find((c) => c.key === navCategory)?.label || navCategory;
-        pageTitle = `Download ${catLabel} Movies & Web Series (HD) | TamilMob`;
-        metaDesc = `Explore and download the top collection of ${catLabel} movies and web series in HD on TamilMob.`;
-      }
+      injectSchema("breadcrumb-jsonld", {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: selectedMovie.title, item: canonicalUrl },
+        ],
+      });
+    } else if (currentView === "search-page" && searchQuery.trim()) {
+      const q = searchQuery.trim();
+      canonicalUrl = `${SITE_URL}/?q=${encodeURIComponent(q)}`;
+      pageTitle = `Search "${q}" - Tamil HD Movies & Series | TamilMob`;
+      metaDesc = `Browse Tamil HD movies, web series, and anime matching "${q}" in 1080p, 720p & 480p on TamilMob.`;
+    } else if (navCategory && navCategory !== "home" && navCategory !== "search" && navCategory !== "admin") {
+      const catLabel = categories.find((c) => c.key === navCategory)?.label || navCategory;
+      canonicalUrl = `${SITE_URL}/?cat=${encodeURIComponent(navCategory)}`;
+      pageTitle = `${catLabel} - Tamil HD Movies & Web Series | TamilMob`;
+      metaDesc = `Explore the latest ${catLabel} movies and web series in 1080p, 720p & 480p with direct Telegram links on TamilMob.`;
+
+      injectSchema("breadcrumb-jsonld", {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: catLabel, item: canonicalUrl },
+        ],
+      });
     }
 
     document.title = pageTitle;
-    const descTag = document.querySelector('meta[name="description"]');
-    if (descTag) descTag.setAttribute("content", metaDesc);
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute("content", pageTitle);
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute("content", metaDesc);
-    const twTitle = document.querySelector('meta[name="twitter:title"]');
-    if (twTitle) twTitle.setAttribute("content", pageTitle);
-    const twDesc = document.querySelector('meta[name="twitter:description"]');
-    if (twDesc) twDesc.setAttribute("content", metaDesc);
+    const setMeta = (selector, attr, value) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    setMeta('meta[name="description"]', "content", metaDesc);
+    setMeta('link[rel="canonical"]', "href", canonicalUrl);
+    setMeta('meta[property="og:type"]', "content", ogType);
+    setMeta('meta[property="og:url"]', "content", canonicalUrl);
+    setMeta('meta[property="og:title"]', "content", pageTitle);
+    setMeta('meta[property="og:description"]', "content", metaDesc);
+    setMeta('meta[property="og:image"]', "content", ogImage);
+    setMeta('meta[name="twitter:url"]', "content", canonicalUrl);
+    setMeta('meta[name="twitter:title"]', "content", pageTitle);
+    setMeta('meta[name="twitter:description"]', "content", metaDesc);
+    setMeta('meta[name="twitter:image"]', "content", ogImage);
   }, [selectedMovie, currentView, navCategory, searchQuery]);
 
   const MovieCard = ({ movie, rank, isTop10 }) => (
@@ -606,7 +728,7 @@ function App() {
         )}
         <div className="poster-hover-group">
           <div className="poster-container shadow-sm">
-            <img loading="lazy" src={getImgSrc(movie.image)} alt={movie.title} />
+            <img loading="lazy" src={getImgSrc(movie.image)} alt={`${movie.title} (${movie.year || "2026"}) ${movie.quality || "HD"} poster`} />
             <div className="poster-quality-badge">{movie.quality || "HD"}</div>
             <div className="poster-play-overlay">
               <div className="play-icon-circle">
@@ -647,6 +769,7 @@ function App() {
         <div className="row-list-container">
           <button
             className="row-arrow left"
+            aria-label={`Scroll ${title} left`}
             onClick={() =>
               listRef.current?.scrollBy({ left: -600, behavior: "smooth" })
             }
@@ -665,6 +788,7 @@ function App() {
           </div>
           <button
             className="row-arrow right"
+            aria-label={`Scroll ${title} right`}
             onClick={() =>
               listRef.current?.scrollBy({ left: 600, behavior: "smooth" })
             }
@@ -812,7 +936,7 @@ function App() {
                         <a
                           key={i}
                           className="suggestion-item"
-                          href={movie.telegramLink || "#"}
+                          href={getTelegramLink(movie.telegramLink)}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => {
@@ -1205,7 +1329,7 @@ function App() {
                           telegramLink: e.target.value,
                         })
                       }
-                      placeholder="https://t.me/yourchannel"
+                      placeholder="https://t.me/tamil_mob_movie"
                     />
                   </div>
                   <div className="cat-picker">
@@ -1372,7 +1496,7 @@ function App() {
                   </p>
                   <div className="md-action-btns">
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={getTelegramLink(selectedMovie.telegramLink)}
                       target="_blank"
                       rel="noreferrer"
                       className="md-btn-play"
@@ -1380,7 +1504,7 @@ function App() {
                       <Download size={20} style={{ marginRight: "8px" }} /> Download Movie Now
                     </a>
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={MAIN_TELEGRAM_CHANNEL}
                       target="_blank"
                       rel="noreferrer"
                       className="md-btn-telegram"
@@ -1402,7 +1526,7 @@ function App() {
                   </p>
                   <div className="md-dl-list">
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={getTelegramLink(selectedMovie.telegramLink)}
                       target="_blank"
                       rel="noreferrer"
                       className="md-dl-card uhd"
@@ -1416,7 +1540,7 @@ function App() {
                       </div>
                     </a>
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={getTelegramLink(selectedMovie.telegramLink)}
                       target="_blank"
                       rel="noreferrer"
                       className="md-dl-card hd"
@@ -1430,7 +1554,7 @@ function App() {
                       </div>
                     </a>
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={getTelegramLink(selectedMovie.telegramLink)}
                       target="_blank"
                       rel="noreferrer"
                       className="md-dl-card sd"
@@ -1444,7 +1568,7 @@ function App() {
                       </div>
                     </a>
                     <a
-                      href={selectedMovie.telegramLink || "#"}
+                      href={MAIN_TELEGRAM_CHANNEL}
                       target="_blank"
                       rel="noreferrer"
                       className="md-dl-card tg"

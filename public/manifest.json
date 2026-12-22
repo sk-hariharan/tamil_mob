@@ -1,0 +1,23 @@
+{
+  "name": "TamilMob - Tamil HD Movies & Web Series",
+  "short_name": "TamilMob",
+  "description": "Browse and download the latest Tamil HD movies, web series, K-dramas, anime, and cinema updates in 1080p, 720p & 480p with direct Telegram links.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#e50914",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/tamil_mob_logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

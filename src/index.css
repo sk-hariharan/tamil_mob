@@ -347,28 +347,48 @@ body {
 
 .input-with-icon {
     position: relative;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 12px;
     display: flex;
     align-items: center;
-    padding: 0 16px;
-    transition: 0.3s;
+    padding: 0;
+    overflow: hidden;
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .input-with-icon:focus-within {
     border-color: #e50914;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.18);
 }
 
 .input-with-icon input {
     width: 100%;
-    background: none;
+    background: transparent;
     border: none;
-    padding: 16px 12px;
+    border-radius: 12px;
+    padding: 15px 16px;
     color: #fff;
-    font-size: 1rem;
+    caret-color: #e50914;
+    font-size: 16px;
     outline: none;
+    color-scheme: dark;
+}
+
+.input-with-icon input::placeholder {
+    color: rgba(255, 255, 255, 0.38);
+}
+
+.input-with-icon input:-webkit-autofill,
+.input-with-icon input:-webkit-autofill:hover,
+.input-with-icon input:-webkit-autofill:focus,
+.input-with-icon input:-webkit-autofill:active {
+    -webkit-text-fill-color: #fff !important;
+    -webkit-box-shadow: 0 0 0 1000px #161616 inset !important;
+    box-shadow: 0 0 0 1000px #161616 inset !important;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #e50914;
 }
 
 .input-with-icon svg {
@@ -2052,7 +2072,7 @@ ins.adsbygoogle[style*="display: none"] {
    ========================================================================== */
 
 .admin-dashboard-view {
-  padding: 100px 5% 120px;
+  padding: 28px 5% 120px;
   background: radial-gradient(circle at top right, #111, #000);
   min-height: 100vh;
   width: 100%;
@@ -3463,7 +3483,7 @@ ins.adsbygoogle[style*="display: none"] {
 /* ADMIN PANEL MOBILE OVERFLOW FIXES - ROCK SOLID FLUID LAYOUT */
 @media (max-width: 768px) {
   .admin-dashboard-view {
-    padding: calc(var(--nav-height, 88px) + 20px) 14px 110px !important;
+    padding: 18px 14px 40px !important;
     width: 100% !important;
     max-width: 100vw !important;
     box-sizing: border-box !important;
@@ -3720,7 +3740,7 @@ ins.adsbygoogle[style*="display: none"] {
 
 @media (max-width: 380px) {
   .admin-dashboard-view {
-    padding: calc(var(--nav-height, 88px) + 16px) 8px 100px !important;
+    padding: 14px 10px 36px !important;
   }
 
   .admin-glass-card {
