@@ -4335,3 +4335,88 @@ ins.adsbygoogle[style*="display: none"] {
     padding: 10px 12px;
   }
 }
+
+/* ==========================================================================
+   SEO FOOTER & INTERNAL CATEGORY LINKS (COMPACT, MOBILE-FIRST)
+   ========================================================================== */
+.seo-footer {
+  margin: 28px 5% 18px;
+  padding: 22px 20px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 18px;
+}
+
+.seo-footer-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 8px;
+  letter-spacing: 0.2px;
+}
+
+.seo-footer-desc {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.62);
+  margin-bottom: 14px;
+  max-width: 760px;
+}
+
+.seo-footer-desc strong {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 700;
+}
+
+.seo-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.seo-footer-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.seo-footer-pill:hover,
+.seo-footer-pill:active {
+  background: rgba(229, 9, 20, 0.16);
+  border-color: rgba(229, 9, 20, 0.45);
+  color: #fff;
+}
+
+.seo-footer-pill.seo-footer-tg {
+  background: rgba(2, 132, 199, 0.18);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+
+.seo-footer-copy {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+@media (max-width: 768px) {
+  .seo-footer {
+    margin: 20px 14px 10px;
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+  .seo-footer-title {
+    font-size: 0.96rem;
+  }
+  .seo-footer-desc {
+    font-size: 0.8rem;
+  }
+}

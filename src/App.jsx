@@ -612,8 +612,8 @@ function App() {
 
   // Dynamic SEO management (Title, Description, Canonical, OG/Twitter, Movie & Breadcrumb JSON-LD)
   useEffect(() => {
-    let pageTitle = "TamilMob | Latest Tamil HD Movies, Web Series & Cinema (1080p, 720p, 480p)";
-    let metaDesc = "Explore and download the latest Tamil HD movies, trending web series, action blockbusters, K-dramas, anime, and dubbed cinema on TamilMob. Direct Telegram links in 1080p, 720p & 480p.";
+    let pageTitle = "Tamil Mob (TamilMob) | Tamil Movies, HD Web Series & Cinema";
+    let metaDesc = "Tamil Mob (TamilMob) is your hub for the latest Tamil movies, HD web series, action blockbusters, K-dramas, and anime. Direct Telegram links in 1080p, 720p & 480p.";
     let canonicalUrl = `${SITE_URL}/`;
     let ogImage = `${SITE_URL}/tamil_mob_logo.png`;
     let ogType = "website";
@@ -1076,6 +1076,41 @@ function App() {
                 </>
               )}
             </div>
+
+            {navCategory === "home" && (
+              <section className="seo-footer" aria-label="About Tamil Mob">
+                <h2 className="seo-footer-title">Tamil Mob – Latest Tamil Movies &amp; HD Web Series</h2>
+                <p className="seo-footer-desc">
+                  Welcome to <strong>Tamil Mob (TamilMob)</strong>, a mobile-first hub to explore the latest{" "}
+                  <strong>Tamil movies</strong>, trending web series, K-dramas, anime, and cartoons in 1080p, 720p &amp; 480p
+                  with direct Telegram links.
+                </p>
+                <nav className="seo-footer-links" aria-label="Browse categories">
+                  {categories.map((c) => (
+                    <a
+                      key={c.key}
+                      href={`/?cat=${encodeURIComponent(c.key)}`}
+                      className="seo-footer-pill"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        showView("home-page", c.key);
+                      }}
+                    >
+                      {c.label}
+                    </a>
+                  ))}
+                  <a
+                    href={MAIN_TELEGRAM_CHANNEL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="seo-footer-pill seo-footer-tg"
+                  >
+                    Telegram Channel
+                  </a>
+                </nav>
+                <p className="seo-footer-copy">© {new Date().getFullYear()} Tamil Mob (TamilMob) • All rights reserved</p>
+              </section>
+            )}
           </div>
         )}
 
